@@ -96,16 +96,176 @@ def my_orders(message):
         text += f"№{row[0]} — {row[1]} ⭐ — {row[2]} ₽ — {row[3]}\n"
     bot.send_message(message.chat.id, text)
 
+
 @bot.message_handler(commands=["admin"])
 def admin(message):
     if message.from_user.id != ADMIN_ID or not ADMIN_ID:
         return
 
-    total = db.execute("SELECT COUNT(*) FROM orders").fetchone()[0]
+    keyboard = types.InlineKeyboardMarkup(row_width=2)
+
+    keyboard.add(
+        types.InlineKeyboardButton("📊 Статистика", callback_data="admin_stats"),
+        types.InlineKeyboardButton("📦 Все заказы", callback_data="admin_orders")
+    )
+
+    keyboard.add(
+        types.InlineKeyboardButton("👥 Покупатели", callback_data="admin_users"),
+        types.InlineKeyboardButton("💰 Изменить цены", callback_data="admin_prices")
+    )
+
     bot.send_message(
         message.chat.id,
-        f"⚙️ Админ-панель AiMyStarsShop\n\nВсего заказов: {total}"
+        "⚙️ Админ-панель AiMyStarsShop\n\nВыбери действие:",
+        reply_markup=keyboard
     )
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith("admin_"))
+def admin_callbacks(call):
+    if call.from_user.id != ADMIN_ID or not ADMIN_ID:
+        bot.answer_callback_query(call.id, "Нет доступа!")
+        return
+
+    if call.data == "admin_stats":
+        total = db.execute(
+            "SELECT COUNT(*) FROM orders"
+        ).fetchone()[0]
+
+        bot.answer_callback_query(call.id)
+        bot.send_message(
+            call.message.chat.id,
+            f"📊 Статистика магазина\n\nВсего заказов: {total}"
+        )
+
+    elif call.data == "admin_orders":
+        rows = db.execute(
+            "SELECT id, user_id, stars, price, status "
+            "FROM orders ORDER BY id DESC LIMIT 20"
+        ).fetchall()
+
+        bot.answer_callback_query(call.id)
+
+        if not rows:
+            bot.send_message(call.message.chat.id, "📦 Заказов пока нет.")
+            return
+
+        text = "📦 Последние заказы:\n\n"
+
+        for row in rows:
+            text += (
+                f"Заказ №{row[0]}\n"
+                f"Пользователь: {row[1]}\n"
+                f"Пакет: {row[2]} ⭐\n"
+                f"Цена: {row[3]} ₽\n"
+                f"Статус: {row[4]}\n\n"
+            )
+
+        bot.send_message(call.message.chat.id, text)
+
+    elif call.data == "admin_users":
+        total = db.execute(
+            "SELECT COUNT(DISTINCT user_id) FROM orders"
+        ).fetchone()[0]
+
+        bot.answer_callback_query(call.id)
+        bot.send_message(
+            call.message.chat.id,
+            f"👥 Покупателей: {total}"
+        )
+
+    elif call.data == "admin_prices":
+        bot.answer_callback_query(call.id)
+        text = "💰 Текущие цены:\n\n"
+
+        for stars, price in PACKAGES.items():
+            text += f"{stars} ⭐ — {price} ₽\n"
+
+        @bot.message_handler(commands=["admin"])
+def admin(message):
+    if message.from_user.id != ADMIN_ID or not ADMIN_ID:
+        return
+
+    keyboard = types.InlineKeyboardMarkup(row_width=2)
+
+    keyboard.add(
+        types.InlineKeyboardButton("📊 Статистика", callback_data="admin_stats"),
+        types.InlineKeyboardButton("📦 Все заказы", callback_data="admin_orders")
+    )
+
+    keyboard.add(
+        types.InlineKeyboardButton("👥 Покупатели", callback_data="admin_users"),
+        types.InlineKeyboardButton("💰 Изменить цены", callback_data="admin_prices")
+    )
+
+    bot.send_message(
+        message.chat.id,
+        "⚙️ Админ-панель AiMyStarsShop\n\nВыбери действие:",
+        reply_markup=keyboard
+    )
+
+
+@bot.callback_query_handler(func=lambda call: call.data.startswith("admin_"))
+def admin_callbacks(call):
+    if call.from_user.id != ADMIN_ID or not ADMIN_ID:
+        bot.answer_callback_query(call.id, "Нет доступа!")
+        return
+
+    if call.data == "admin_stats":
+        total = db.execute(
+            "SELECT COUNT(*) FROM orders"
+        ).fetchone()[0]
+
+        bot.answer_callback_query(call.id)
+        bot.send_message(
+            call.message.chat.id,
+            f"📊 Статистика магазина\n\nВсего заказов: {total}"
+        )
+
+    elif call.data == "admin_orders":
+        rows = db.execute(
+            "SELECT id, user_id, stars, price, status "
+            "FROM orders ORDER BY id DESC LIMIT 20"
+        ).fetchall()
+
+        bot.answer_callback_query(call.id)
+
+        if not rows:
+            bot.send_message(call.message.chat.id, "📦 Заказов пока нет.")
+            return
+
+        text = "📦 Последние заказы:\n\n"
+
+        for row in rows:
+            text += (
+                f"Заказ №{row[0]}\n"
+                f"Пользователь: {row[1]}\n"
+                f"Пакет: {row[2]} ⭐\n"
+                f"Цена: {row[3]} ₽\n"
+                f"Статус: {row[4]}\n\n"
+            )
+
+        bot.send_message(call.message.chat.id, text)
+
+    elif call.data == "admin_users":
+        total = db.execute(
+            "SELECT COUNT(DISTINCT user_id) FROM orders"
+        ).fetchone()[0]
+
+        bot.answer_callback_query(call.id)
+        bot.send_message(
+            call.message.chat.id,
+            f"👥 Покупателей: {total}"
+        )
+
+    elif call.data == "admin_prices":
+        bot.answer_callback_query(call.id)
+        text = "💰 Текущие цены:\n\n"
+
+        for stars, price in PACKAGES.items():
+            text += f"{stars} ⭐ — {price} ₽\n"
+
+        bot.send_message(call.message.chat.id, text)
 
 @bot.message_handler(func=lambda m: m.text == "🆘 Поддержка")
 def support(message):
